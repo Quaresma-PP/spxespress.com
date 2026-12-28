@@ -132,7 +132,7 @@
 </main><footer class="footer"><div class="wrap"><div class="footer-top"><div><a href="#inicio" class="logo"><span>SPX<b>espress</b></span><small></small></a><p></p></div><nav class="footer-links"><a href="#sobre">Sobre nós</a><a href="#rastrear">Rastreamento</a></nav></div><div class="footer-bottom"><p>SPXespress </p><p></p></div></div></footer><script>
 // Cadastro de demonstração. As datas são ISO (AAAA-MM-DD); não há horários.
 const trackingData={
- SPX724186503927X:[
+ SPX724186503927X:
   [
   {date:"2026-12-25",stage:0,title:"Pedido registrado"},
   {date:"2026-12-27",stage:1,title:"Encomenda coletada"},
@@ -142,8 +142,8 @@ const trackingData={
   {date:"2027-01-09",stage:3,title:"Saiu para entrega"},
   {date:"2027-01-09",stage:4,title:"Encomenda entregue"}
 ]
- ],
- SPX619438275106X:[
+ ,
+ SPX619438275106X:
  [
   {date:"2026-12-25",stage:0,title:"Pedido registrado"},
   {date:"2026-12-27",stage:1,title:"Encomenda coletada"},
@@ -153,9 +153,9 @@ const trackingData={
   {date:"2027-01-09",stage:3,title:"Saiu para entrega"},
   {date:"2027-01-09",stage:4,title:"Encomenda entregue"}
 ]
- ],
+ ,
  SPX853720946182X:[
-  [
+  
   {date:"2026-12-25",stage:0,title:"Pedido registrado"},
   {date:"2026-12-27",stage:1,title:"Encomenda coletada"},
   {date:"2026-12-30",stage:2,title:"Recebida no centro logístico"},
@@ -164,23 +164,73 @@ const trackingData={
   {date:"2027-01-09",stage:3,title:"Saiu para entrega"},
   {date:"2027-01-09",stage:4,title:"Encomenda entregue"}
 ]
- ]
+ 
 };
-const form=document.getElementById("trackingForm"),input=document.getElementById("trackingCode"),result=document.getElementById("trackingResult");
+const form=document.getElementById("trackingForm"),
+input=document.getElementById("trackingCode"),
+result=document.getElementById("trackingResult");
+
 const stages=["Registrado","Coletado","Em trânsito","Em entrega","Entregue"];
+
 const formatDate=d=>d.split("-").reverse().join("/");
-function todayISO(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
+
+function todayISO(){
+ const partes=new Intl.DateTimeFormat("en-CA",{
+  timeZone:"America/Sao_Paulo",
+  year:"numeric",
+  month:"2-digit",
+  day:"2-digit"
+ }).formatToParts(new Date());
+
+ const obter=tipo=>partes.find(p=>p.type===tipo).value;
+
+ return `${obter("year")}-${obter("month")}-${obter("day")}`;
+}
+
 function lookup(){
  const code=input.value.trim().toUpperCase();
  input.value=code;
+
  const known=Object.prototype.hasOwnProperty.call(trackingData,code);
- if(!known){result.innerHTML='<section class="card error" role="alert"><strong>Código não encontrado</strong><p>Confira o código digitado ou utilize um dos códigos de teste disponíveis.</p></section>';return;}
- const events=trackingData[code].filter(item=>item.date<=todayISO()).slice().sort((a,b)=>b.date.localeCompare(a.date));
- if(!events.length){result.innerHTML='<section class="card error"><strong>Aguardando atualização</strong><p>Não há movimentações disponíveis até a data de hoje.</p></section>';return;}
+
+ if(!known){
+  result.innerHTML='<section class="card error" role="alert"><strong>Código não encontrado</strong><p>Confira o código digitado.</p></section>';
+  return;
+ }
+
+ const hoje=todayISO();
+
+ const events=trackingData[code]
+  .filter(item=>item.date<=hoje)
+  .slice()
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.stage-a.stage);
+
+ if(!events.length){
+  result.innerHTML='<section class="card error"><strong>Aguardando atualização</strong><p>Não há movimentações disponíveis até a data de hoje.</p></section>';
+  return;
+ }
+
  const latest=events[0];
- result.innerHTML='<section class="card result"><div class="result-head"><div><div class="small">Código de rastreamento</div><div class="code">'+code+'</div></div><div class="status"><span class="status-dot"></span>'+latest.title+'</div></div><div class="progress" aria-label="Etapas da entrega">'+stages.map((label,i)=>'<div class="step '+(i<latest.stage?"done":i===latest.stage?"current":"")+'" '+(i===latest.stage?'aria-current="step"':'')+'><div class="step-icon">'+(i<=latest.stage?"✓":"·")+'</div>'+label+'</div>').join("")+'</div><div class="history"><h2>Histórico de movimentações</h2><ol class="events">'+events.map(e=>'<li class="event"><span class="check" aria-hidden="true">✓</span><div><div class="event-title">'+e.title+'</div><div class="event-detail">'+e.detail+'</div></div><time class="date" datetime="'+e.date+'">'+formatDate(e.date)+'</time></li>').join("")+'</ol></div></section>';
+
+ result.innerHTML='<section class="card result"><div class="result-head"><div><div class="small">Código de rastreamento simulado</div><div class="code">'+code+'</div></div><div class="status"><span class="status-dot"></span>'+latest.title+'</div></div><div class="progress" aria-label="Etapas da entrega">'+stages.map((label,i)=>'<div class="step '+(i<latest.stage?"done":i===latest.stage?"current":"")+'" '+(i===latest.stage?'aria-current="step"':'')+'><div class="step-icon">'+(i<=latest.stage?"✓":"·")+'</div>'+label+'</div>').join("")+'</div><div class="history"><h2>Histórico de movimentações</h2><ol class="events">'+events.map(e=>'<li class="event"><span class="check" aria-hidden="true">✓</span><div><div class="event-title">'+e.title+'</div><div class="event-detail">'+(e.detail||"")+'</div></div><time class="date" datetime="'+e.date+'">'+formatDate(e.date)+'</time></li>').join("")+'</ol></div></section>';
 }
-form.addEventListener("submit",e=>{e.preventDefault();lookup()});
-document.querySelectorAll("[data-code]").forEach(btn=>btn.addEventListener("click",()=>{input.value=btn.dataset.code;lookup()}));
-const initial=new URLSearchParams(location.search).get("codigo");if(initial){input.value=initial.slice(0,40);lookup()}
+
+form.addEventListener("submit",e=>{
+ e.preventDefault();
+ lookup();
+});
+
+document.querySelectorAll("[data-code]").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  input.value=btn.dataset.code;
+  lookup();
+ });
+});
+
+const initial=new URLSearchParams(location.search).get("codigo");
+
+if(initial){
+ input.value=initial.slice(0,40);
+ lookup();
+}
 </script></body></html>
