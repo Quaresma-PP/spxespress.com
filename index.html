@@ -233,4 +233,10 @@ if(initial){
  input.value=initial.slice(0,40);
  lookup();
 }
+
+const url = new URL(window.location.href);
+
+url.searchParams.set("codigo", code);
+
+window.history.replaceState({}, "", url.toString());
 </script></body></html>
